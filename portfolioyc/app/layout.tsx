@@ -8,7 +8,7 @@ const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-
 
 const TITLE = 'Yanis Chelghoum | Developer';
 const DESCRIPTION = 'Portfolio presenting my background and my school and personal projects.';
-const OG_IMAGE = { url: '/og.png', width: 2400, height: 1260, alt: TITLE };
+const OG_IMAGE = { url: '/preview.jpg', width: 1200, height: 630, alt: "Home page of Yanis Chelghoum's portfolio" };
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.yanis-chelghoum.com'),
