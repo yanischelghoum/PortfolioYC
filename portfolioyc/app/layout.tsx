@@ -1,43 +1,28 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Archivo } from 'next/font/google';
 import './globals.css';
-import Navbar from './components/Navbar';
-import ColorBends from './components/ColorBends';
+import Shell from './components/lens/Shell';
 
-const inter = Inter({ subsets: ['latin'] });
+// Variable Archivo: the home title animates both the wdth and wght axes.
+const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Yanis Chelghoum | Développeur',
-  description: 'Portfolio présentant mon parcours, mes projets scolaires et personnels.',
+  title: 'Yanis Chelghoum | Developer',
+  description: 'Portfolio presenting my background and my school and personal projects.',
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+// Hides the entrance blocks before hydration so the intro does not flash;
+// the engine removes the class as soon as it takes over (4 s fallback).
+const INTRO = `(function(){try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;var d=document.documentElement;d.classList.add('lens-intro');setTimeout(function(){d.classList.remove('lens-intro')},4000)}catch(e){}})();`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
-      <body style={{backgroundColor: '#778da9'}}>
-        <ColorBends
-          rotation={320}
-          speed={0.2}
-          transparent
-          colors={["#fff", "#f5ebe0", "#ffffff"]}
-          autoRotate={0}
-          scale={0.7}
-          frequency={1}
-          warpStrength={1}
-          mouseInfluence={1}
-          parallax={0.5}
-          noise={0.1}
-        />
-        <div className="content-wrapper" style={{ position: 'relative', zIndex: 1 }}>
-          <Navbar />
-          <main className="min-h-screen">
-            {children}
-          </main>
-        </div>
+    <html lang="en" className={archivo.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INTRO }} />
+      </head>
+      <body>
+        <Shell>{children}</Shell>
       </body>
     </html>
   );
