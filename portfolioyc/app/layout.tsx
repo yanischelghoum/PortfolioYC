@@ -6,9 +6,22 @@ import Shell from './components/lens/Shell';
 // Variable Archivo: the home title animates both the wdth and wght axes.
 const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo', display: 'swap' });
 
+const TITLE = 'Yanis Chelghoum | Developer';
+const DESCRIPTION = 'Portfolio presenting my background and my school and personal projects.';
+const OG_IMAGE = { url: '/og.png', width: 2400, height: 1260, alt: TITLE };
+
 export const metadata: Metadata = {
-  title: 'Yanis Chelghoum | Developer',
-  description: 'Portfolio presenting my background and my school and personal projects.',
+  metadataBase: new URL('https://www.yanis-chelghoum.com'),
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: {
+    type: 'website',
+    siteName: 'Yanis Chelghoum',
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [OG_IMAGE],
+  },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: [OG_IMAGE] },
 };
 
 // Hides the entrance blocks before hydration so the intro does not flash;
