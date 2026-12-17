@@ -189,6 +189,7 @@ export const portfolioData = {
       reflection:
         'Object-oriented design with a domain layer free of JavaFX (Strategy, Factory, Observer), a fixed-timestep game loop, the desk, stock market and contracts screens, and local saves, all merged through pull requests.',
       siteUrl: '',
+      imagePath: '/code-clicker.webp',
     },
     {
       id: 8,
