@@ -213,6 +213,18 @@ export const portfolioData = {
       imagePath: '/flowshopper.webp',
       focus: '50% 0%',
     },
+    {
+      id: 10,
+      title: 'Tame Night Monsters',
+      type: 'Team Project',
+      techStack: ['Roblox Studio', 'Luau', 'Blender', 'Python'],
+      description:
+        "A Roblox game made with a team of three: tame night monsters by throwing them the right candy, bring them back to your camp to earn coins, unlock new zones and steal other players' monsters.",
+      reflection:
+        'Running a live multiplayer game, with 2,700 visits so far: the server decides every coin and purchase, saves are protected by a session lock, and an analytics funnel showed where players dropped off. I built the voxel monsters, the zone decor and the hatching cinematic in Blender, the duel and steal rules, daily gifts and leaderboards, and kept the game light enough for phones.',
+      siteUrl: '',
+      imagePath: '/tame-night-monsters.webp',
+    },
   ] satisfies Project[] as Project[],
   extraCurricular: [
     {
