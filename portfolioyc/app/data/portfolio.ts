@@ -22,6 +22,8 @@ export type Project = {
   description: string;
   reflection: string;
   siteUrl: string;
+  /** Text of the link to siteUrl; defaults to "Visit site". */
+  siteLabel?: string;
   /** Screenshot; without one the row unfolds to text only and has no preview. */
   imagePath?: string;
   /** CSS object-position for the screenshot. */
@@ -222,7 +224,8 @@ export const portfolioData = {
         "A Roblox game made with a team of three: tame night monsters by throwing them the right candy, bring them back to your camp to earn coins, unlock new zones and steal other players' monsters.",
       reflection:
         'Running a live multiplayer game, with 2,700 visits so far: the server decides every coin and purchase, saves are protected by a session lock, and an analytics funnel showed where players dropped off. I built the voxel monsters, the zone decor and the hatching cinematic in Blender, the duel and steal rules, daily gifts and leaderboards, and kept the game light enough for phones.',
-      siteUrl: '',
+      siteUrl: 'https://www.roblox.com/games/70888122673110/Tame-Night-Monsters',
+      siteLabel: 'Play on Roblox',
       imagePath: '/tame-night-monsters.webp',
     },
   ] satisfies Project[] as Project[],

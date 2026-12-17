@@ -107,7 +107,7 @@ export default function ProjectsSection() {
                             target="_blank"
                             rel="noopener noreferrer"
                           >
-                            Visit site
+                            {p.siteLabel ?? 'Visit site'}
                           </a>
                         )}
                       </div>
