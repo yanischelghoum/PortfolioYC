@@ -52,6 +52,7 @@ export default function HomeSection() {
         <div data-in="" className="hero-intro">
           <p className="hero-lead">{hero.catchphrase}</p>
           <p>{hero.school}</p>
+          <p className="hero-note">{hero.internship}</p>
         </div>
         <div data-in="" className="ctas">
           <LensLink href="/projects" data-mag="" className="btn btn-dark">

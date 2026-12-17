@@ -34,6 +34,8 @@ export const portfolioData = {
   hero: {
     catchphrase: 'An efficient and passionate developer.',
     school: 'Epitech student.',
+    internship:
+      "Looking for an internship from April to July 2027 to validate my second year of Bachelor's and grow my skills on real-world projects.",
     photoUrl: '/yanis-portrait.webp',
   },
   contact: {
