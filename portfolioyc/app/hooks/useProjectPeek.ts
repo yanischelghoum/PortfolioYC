@@ -38,7 +38,8 @@ export function useProjectPeek(peekRef: RefObject<HTMLDivElement | null>) {
       if (!peek) return;
       const s = k.current;
       const p = engine.p;
-      const on = engine.cur === 'projects' && !engine.tr && index.current >= 0;
+      // Projects without a screenshot have an empty placeholder child: no preview.
+      const on = engine.cur === 'projects' && !engine.tr && peek.children[index.current]?.tagName === 'IMG';
       if (on && s.s < 0.03) {
         s.x = p.tx;
         s.y = p.ty;

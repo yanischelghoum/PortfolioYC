@@ -22,7 +22,8 @@ export type Project = {
   description: string;
   reflection: string;
   siteUrl: string;
-  imagePath: string;
+  /** Screenshot; without one the row unfolds to text only and has no preview. */
+  imagePath?: string;
   /** CSS object-position for the screenshot. */
   focus?: string;
 };
@@ -138,7 +139,7 @@ export const portfolioData = {
     {
       id: 3,
       title: 'Bracket-bot',
-      type: 'Personal Project',
+      type: 'School Project',
       techStack: ['Python', 'Discord API'],
       description: 'Create a Discord bot to manage gaming tournaments.',
       reflection: 'This project allowed me to explore the world of bots and APIs, and to apply my programming skills in a fun context.',
@@ -175,6 +176,42 @@ export const portfolioData = {
         'I learned real-time communication with Socket.IO and how to enforce permissions and business rules server-side, while shipping a reliable app as a pair in under two weeks.',
       siteUrl: '',
       imagePath: '/kaiju map.png',
+    },
+    {
+      id: 7,
+      title: 'Code Clicker',
+      type: 'School Project',
+      techStack: ['Java 21', 'JavaFX', 'Gradle', 'JUnit 5'],
+      description:
+        'A 2D clicker game about software: write code, earn money, buy upgrades and AI agents, trade on a stock market and take contracts.',
+      reflection:
+        'Object-oriented design with a domain layer free of JavaFX (Strategy, Factory, Observer), a fixed-timestep game loop, the desk, stock market and contracts screens, and local saves, all merged through pull requests.',
+      siteUrl: '',
+    },
+    {
+      id: 8,
+      title: 'Level Up RPG',
+      type: 'School Project',
+      techStack: ['React', 'Electron', 'Vite', 'Vitest'],
+      description:
+        'A learning game for children, received as vibe-coded legacy code (React + Electron), then cleaned up step by step and extended.',
+      reflection:
+        'Working safely on legacy code: characterization tests before any change, a debt register and decisions recorded as ADRs. Then new features: English and French translation, seeded randomness to replay any bug report, and faster start-up and music loading.',
+      siteUrl: '',
+      imagePath: '/levelup-rpg.webp',
+    },
+    {
+      id: 9,
+      title: 'Flowshopper',
+      type: 'School Project',
+      techStack: ['Next.js', 'TypeScript', 'Prisma', 'PostgreSQL', 'Stripe', 'WebSocket', 'Playwright'],
+      description:
+        "Online grocery store that suggests products matched to each customer's habits, diet and allergies, and explains every suggestion.",
+      reflection:
+        'Agreeing on an API contract (OpenAPI 3.1) with the AI team before writing code, then building the shop around it: Stripe checkout confirmed by webhook, live stock and sales over WebSocket, a back-office and a traffic simulator. The shop keeps working when the recommendation service is down, and every pull request runs a keyboard-only purchase test and WCAG 2.2 AA checks.',
+      siteUrl: '',
+      imagePath: '/flowshopper.webp',
+      focus: '50% 0%',
     },
   ] satisfies Project[] as Project[],
   extraCurricular: [

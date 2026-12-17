@@ -81,17 +81,19 @@ export default function ProjectsSection() {
                 >
                   <div className="pan-clip">
                     <div className="pan-grid">
-                      <Image
-                        className="pan-img"
-                        src={p.imagePath}
-                        alt={`Screenshot of ${p.title}`}
-                        width={1280}
-                        height={720}
-                        sizes="(max-width: 820px) 92vw, 46vw"
-                        // Loaded up front so the circular reveal never shows an empty frame.
-                        loading="eager"
-                        style={{ objectPosition: p.focus ?? '50% 50%' }}
-                      />
+                      {p.imagePath && (
+                        <Image
+                          className="pan-img"
+                          src={p.imagePath}
+                          alt={`Screenshot of ${p.title}`}
+                          width={1280}
+                          height={720}
+                          sizes="(max-width: 820px) 92vw, 46vw"
+                          // Loaded up front so the circular reveal never shows an empty frame.
+                          loading="eager"
+                          style={{ objectPosition: p.focus ?? '50% 50%' }}
+                        />
+                      )}
                       <div className="pan-text">
                         <p className="pan-lead">{p.description}</p>
                         <p>
@@ -118,9 +120,14 @@ export default function ProjectsSection() {
         </div>
       </div>
       <div ref={peekRef} className="peek" aria-hidden="true">
-        {projects.map((p) => (
-          <Image key={p.id} src={p.imagePath} alt="" width={300} height={300} sizes="300px" loading="eager" />
-        ))}
+        {/* One child per project, so the hovered row index picks its image. */}
+        {projects.map((p) =>
+          p.imagePath ? (
+            <Image key={p.id} src={p.imagePath} alt="" width={300} height={300} sizes="300px" loading="eager" />
+          ) : (
+            <span key={p.id} />
+          ),
+        )}
       </div>
     </>
   );
