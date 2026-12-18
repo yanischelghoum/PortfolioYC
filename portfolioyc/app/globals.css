@@ -344,6 +344,13 @@ textarea {
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
+/* Internship search, under the school line. */
+.hero-intro .hero-note {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
 /* The original LinkedIn, GitHub and email icons. */
 .socials {
   position: relative;
