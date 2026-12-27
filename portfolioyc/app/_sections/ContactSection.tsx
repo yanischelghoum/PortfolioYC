@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { portfolioData } from '../data/portfolio';
 import { useLens } from '../components/lens/LensContext';
 
@@ -13,7 +13,6 @@ export default function ContactSection() {
   const engine = useLens();
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState<Status>({ kind: 'idle', text: '' });
-  const submitRef = useRef<HTMLButtonElement>(null);
 
   // Back to the plain label a few seconds after a successful send.
   useEffect(() => {
@@ -24,7 +23,7 @@ export default function ContactSection() {
 
   const onChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
-    engine.typed(e.target);
+    engine.typed();
   };
 
   const onSubmit = async (e: FormEvent) => {
@@ -40,7 +39,7 @@ export default function ContactSection() {
       if (!res.ok) throw new Error(data.error ?? 'Failed to send message.');
       setForm(EMPTY);
       setStatus({ kind: 'sent', text: 'Message sent. Looking forward to our chat.' });
-      if (submitRef.current) engine.burst(submitRef.current);
+      engine.burst();
     } catch (err) {
       setStatus({ kind: 'error', text: err instanceof Error ? err.message : 'Something went wrong. Try again.' });
     }
@@ -91,7 +90,7 @@ export default function ContactSection() {
               <textarea id="c-msg" name="message" rows={2} required maxLength={5000} value={form.message} onChange={onChange} />
             </div>
             <div className="form-foot">
-              <button ref={submitRef} type="submit" data-mag="" className="btn btn-ink" disabled={sending}>
+              <button type="submit" data-mag="" className="btn btn-ink" disabled={sending}>
                 {sending ? 'Sending…' : status.kind === 'sent' ? 'Message sent!' : 'Send Message'}
               </button>
               <p role="status" className="status" data-show={status.text ? '' : undefined} data-error={status.kind === 'error' ? '' : undefined}>
