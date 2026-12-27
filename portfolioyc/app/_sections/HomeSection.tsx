@@ -45,9 +45,9 @@ export default function HomeSection() {
             draggable={false}
           />
         </div>
-        <h1 ref={titleRef} data-title="" aria-label="Hello I'm Yanis." className="home-title">
-          <Letters text="Hello I'm" />
-          <Letters text="Yanis." />
+        <h1 ref={titleRef} data-title="" aria-label="From frames to frameworks." className="home-title">
+          <Letters text="From frames" />
+          <Letters text="to frameworks." />
         </h1>
         <div data-in="" className="hero-intro">
           <p className="hero-lead">{hero.catchphrase}</p>
