@@ -246,8 +246,6 @@ export class LensEngine {
       s.visibility = '';
       s.zIndex = '';
       s.clipPath = '';
-      s.maskImage = '';
-      s.webkitMaskImage = '';
       s.transform = '';
     });
     if (this.root) this.navs = Array.from(this.root.querySelectorAll<HTMLElement>('[data-nav]'));
@@ -431,9 +429,14 @@ export class LensEngine {
     T.ex = ex;
     const c = `${T.cx.toFixed(1)}px ${T.cy.toFixed(1)}px`;
     T.el.style.clipPath = p >= 1 ? 'none' : `circle(${T.r.toFixed(1)}px at ${c})`;
-    const mk = `radial-gradient(circle at ${c}, transparent ${T.r.toFixed(1)}px, #000 ${(T.r + 0.6).toFixed(1)}px)`;
-    T.fromEl.style.maskImage = mk;
-    T.fromEl.style.webkitMaskImage = mk;
+    // The outgoing page is cut by the same circle, as a hole: a page-sized
+    // rectangle minus the circle (even-odd). A geometric clip is far cheaper
+    // to repaint every frame than the radial-gradient mask it replaces.
+    const r = T.r.toFixed(1);
+    const d = (T.r * 2).toFixed(1);
+    T.fromEl.style.clipPath =
+      `path(evenodd, 'M-1 -1H${W + 1}V${H + 1}H-1Z` +
+      `M${(T.cx - T.r).toFixed(1)} ${T.cy.toFixed(1)}a${r} ${r} 0 1 0 ${d} 0a${r} ${r} 0 1 0 -${d} 0Z')`;
     const q = seg(p, 0.08, 0.54);
     T.q = q;
     const blur = p < 0.54 ? 24 * (1 - q) * Math.abs(Math.cos(q * 4.712)) : 0;
