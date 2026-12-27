@@ -1,77 +1,84 @@
-import { rgb } from './math';
+import { cl, rgb } from './math';
 import type { PageLook } from './pages';
-
-export type Ripple = { x: number; y: number; a: number; t: number };
 
 export type FieldState = {
   W: number;
   H: number;
   time: number;
-  count: number;
-  /** Smoothed pointer and how present it is (0..1). */
-  px: number;
-  py: number;
-  pres: number;
-  ripples: readonly Ripple[];
+  /** The lens: where it is and its power (1 at rest, it wobbles as it refocuses). */
+  x: number;
+  y: number;
+  power: number;
 };
 
+/** Width of one beam, as a fraction of its period. */
+const FILL = 0.5;
+/** Glass thickness at the centre, relative to the aperture. */
+const BULGE = 0.17;
+
 /**
- * The background: a ribbon of strands that parts around the pointer and
- * carries ripples outward from clicks. `mag` zooms the whole ribbon around
- * (mx, my), used inside the transition lens.
+ * The background: flat beams of light crossing the page. A thin lens bends
+ * the ones that go through it, so they narrow, cross at the focal point and
+ * fan out again behind it; the others carry straight on. `mag` zooms the
+ * picture around (mx, my), used inside the transition lens.
  */
 export function drawField(g: CanvasRenderingContext2D, c: PageLook, s: FieldState, mag: number, mx: number, my: number) {
-  const { W, H, time: t, ripples: rip } = s;
-  const N = W < 760 ? Math.round(s.count * 0.6) : s.count;
-  const st = Math.max(16, W / 84);
-  const P = 42 * s.pres;
-  const S2 = 2 * 140 * 140;
+  const { W, H } = s;
+  const U = Math.min(W, H);
+  const far = Math.hypot(W, H) * 1.1;
+  const period = cl(U * c.beam, 34, 120);
+  const R = U * 0.31;
+  const focal = (U * c.focal) / s.power;
+
   g.save();
-  if (mag !== 1) {
-    g.translate(mx, my);
-    g.scale(mag, mag);
-    g.translate(-mx, -my);
+  g.translate(mx, my);
+  g.scale(mag, mag);
+  g.translate(s.x - mx, s.y - my);
+  g.rotate(c.angle);
+
+  // From here x runs along the light and y across it, with the lens at (0, 0).
+  // The beams belong to the page, not to the lens: they stay put when it moves.
+  const across = s.y * Math.cos(c.angle) - s.x * Math.sin(c.angle);
+  const first = Math.floor((across - far) / period);
+  const last = Math.ceil((across + far) / period);
+  const shift = (s.time * c.drift) % 1;
+
+  const straight = new Path2D();
+  const bent: Path2D[] = [];
+  for (let i = first; i <= last; i++) {
+    const a = (i + shift) * period - across;
+    const b = a + period * FILL;
+    straight.rect(-far, a, far, b - a);
+    if (a < -R) straight.rect(0, a, far, Math.min(b, -R) - a);
+    if (b > R) straight.rect(0, Math.max(a, R), far, b - Math.max(a, R));
+    const p = Math.max(a, -R);
+    const q = Math.min(b, R);
+    if (p >= q) continue;
+    // Thin lens: a ray entering at height h leaves toward (focal, 0).
+    const k = 1 - far / focal;
+    const beam = new Path2D();
+    beam.moveTo(0, p);
+    beam.lineTo(far, p * k);
+    beam.lineTo(far, q * k);
+    beam.lineTo(0, q);
+    bent.push(beam);
   }
-  g.lineWidth = 1.2;
-  const X: number[] = [];
-  const C: number[] = [];
-  const Z: number[] = [];
-  for (let x = -st; x <= W + st; x += st) {
-    const u = x / W;
-    X.push(x);
-    C.push(H * (c.cy + c.amp * Math.sin(u * c.f + c.ph + t * 0.16) + 0.045 * Math.sin(u * 7.4 - t * 0.31)));
-    Z.push(H * c.sp * 1.5 * (0.22 + 0.78 * Math.cos(u * c.tw + t * 0.12 + c.ph2)));
-  }
-  for (let i = 0; i < N; i++) {
-    const sp = i / (N - 1) - 0.5;
-    const e = Math.abs(sp) * 2;
-    g.strokeStyle = rgb(c.line, c.a * (0.22 + 0.78 * e * e));
-    g.beginPath();
-    for (let j = 0; j < X.length; j++) {
-      let x = X[j];
-      let y = C[j] + sp * Z[j] + 13 * Math.sin(sp * 10 + (x / W) * 6 + t * 0.55);
-      if (P > 0.5) {
-        const dx = x - s.px;
-        const dy = y - s.py;
-        const q = dx * dx + dy * dy;
-        if (q < 160000) {
-          const k = (P * Math.exp(-q / S2)) / (Math.sqrt(q) + 14);
-          x += dx * k;
-          y += dy * k;
-        }
-      }
-      for (let n = 0; n < rip.length; n++) {
-        const r = rip[n];
-        const a = t - r.t;
-        if (a < 0 || a > 3) continue;
-        const d = Math.hypot(x - r.x, y - r.y) - a * 560;
-        if (d > 180 || d < -180) continue;
-        y += r.a * Math.exp((-d * d) / 5200 - a * 1.5) * Math.sin(d * 0.045);
-      }
-      if (j) g.lineTo(x, y);
-      else g.moveTo(x, y);
-    }
-    g.stroke();
-  }
+  g.fillStyle = rgb(c.line, c.a);
+  g.fill(straight);
+  // Filled one by one, brighter: light gathers here and adds up where beams cross.
+  g.fillStyle = rgb(c.focus, c.a * 1.6);
+  bent.forEach((beam) => g.fill(beam));
+
+  // The glass, rounder when its power rises.
+  const w = R * BULGE * s.power;
+  g.beginPath();
+  g.moveTo(0, -R);
+  g.quadraticCurveTo(w * 2, 0, 0, R);
+  g.quadraticCurveTo(-w * 2, 0, 0, -R);
+  g.fillStyle = rgb(c.line, c.a * 0.8);
+  g.fill();
+  g.strokeStyle = rgb(c.line, Math.min(1, c.a * 3));
+  g.lineWidth = 1.5;
+  g.stroke();
   g.restore();
 }

@@ -1,8 +1,8 @@
-import { drawField, type Ripple } from './field';
+import { drawField } from './field';
 import { GRID } from './grid';
 import { back, cl, inOut, out, rgb, seg, type Box } from './math';
 import { drawCodeView, drawGraduatedRim, sheen } from './overlay';
-import { ACCENT, ACCENT_RGB, PAGES, SPEED, STRANDS, type PageKey } from './pages';
+import { ACCENT, ACCENT_RGB, PAGES, SPEED, type PageKey } from './pages';
 
 /** Eases a value toward its target at rate k (instant when motion is reduced). */
 export type Ease = (k: number) => number;
@@ -53,7 +53,7 @@ export type Transition = {
 };
 
 /**
- * Drives the background ribbon, the cursor lens and the page transition.
+ * Drives the background light beams, the cursor lens and the page transition.
  * All animated values live here, outside React state; React only tells the
  * engine which page elements exist and when the route changed.
  *
@@ -85,7 +85,8 @@ export class LensEngine {
   private d = 1;
   private raf = 0;
   private last = 0;
-  private rip: Ripple[] = [];
+  /** The background lens: eased position, and its power on a light spring. */
+  private glass = { x: NaN, y: NaN, power: 1, speed: 0 };
   private pages = new Map<PageKey, HTMLElement>();
   private portrait: HTMLElement | null = null;
   private navs: HTMLElement[] = [];
@@ -136,9 +137,7 @@ export class LensEngine {
     });
     on<MouseEvent>(root, 'click', (e) => {
       if (e.target instanceof Element && e.target.closest('[data-go]')) return;
-      const { x, y } = this.local(e);
-      this.ripple(x, y, 30);
-      this.kick();
+      this.refocus(40);
     });
 
     this.show(cur);
@@ -306,30 +305,21 @@ export class LensEngine {
     return this.cur === 'home' && !this.p.on;
   }
 
-  ripple(x: number, y: number, a: number) {
+  /** Knocks the lens out of focus; it springs back, like an eye accommodating. */
+  refocus(a: number) {
     if (this.reduce) return;
-    this.rip.push({ x, y, a, t: this.time });
-    if (this.rip.length > 7) this.rip.shift();
+    this.glass.speed += a * 0.16;
     this.kick();
   }
 
-  /** Ripple at the end of the text typed in a field. */
-  typed(field: HTMLInputElement | HTMLTextAreaElement) {
-    this.origin();
-    const b = this.box(field);
-    const n = Math.min(1, (field.value.length * 9) / Math.max(1, b.w));
-    this.ripple(b.x + n * b.w, b.y + b.h, 22);
+  /** A key typed in the form nudges the focus. */
+  typed() {
+    this.refocus(9);
   }
 
-  /** Three staggered ripples from the centre of `el`. */
-  burst(el: Element) {
-    if (this.reduce) return;
-    this.origin();
-    const b = this.box(el);
-    [0, 0.18, 0.36].forEach((d, i) => {
-      this.rip.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, a: 70 - i * 18, t: this.time + d });
-    });
-    this.kick();
+  /** The message left: a strong refocus. */
+  burst() {
+    this.refocus(80);
   }
 
   /**
@@ -340,7 +330,7 @@ export class LensEngine {
     this.origin();
     const b = this.box(e.currentTarget);
     const o = e.detail === 0 ? { x: b.x + b.w / 2, y: b.y + b.h / 2 } : this.local(e);
-    if (same) this.ripple(o.x, o.y, 40);
+    if (same) this.refocus(40);
     else this.origin0 = o;
   }
 
@@ -363,7 +353,7 @@ export class LensEngine {
       this.settle(to);
       return;
     }
-    this.ripple(o.x, o.y, 46);
+    this.refocus(46);
     this.measure();
     const sc = el.querySelector('[data-scroll]');
     if (sc) sc.scrollTop = 0;
@@ -506,7 +496,7 @@ export class LensEngine {
     }
     this.pointer(ez);
     this.tasks.forEach((t) => t.frame?.(ez, dt));
-    this.paint();
+    this.paint(ez, dt);
     this.lens();
     if (!still) this.raf = requestAnimationFrame((t) => this.frame(t));
   }
@@ -537,14 +527,27 @@ export class LensEngine {
     p.pres += ((p.on || code ? 1 : 0) - p.pres) * ez(5);
   }
 
-  private paint() {
+  private paint(ez: Ease, dt: number) {
     const g = this.g;
     if (!g) return;
     const { W, H } = this;
     const T = this.tr;
     const A = PAGES[T ? T.from : this.cur];
-    this.rip = this.rip.filter((r) => this.time - r.t < 3);
-    const s = { W, H, time: this.time, count: STRANDS, px: this.p.x, py: this.p.y, pres: this.p.pres, ripples: this.rip };
+    const p = this.p;
+    const L = this.glass;
+    // Without a pointer the lens drifts on its own.
+    const free = !p.on || this.reduce;
+    const lx = free ? W * (0.4 + (this.reduce ? 0 : 0.16 * Math.sin(this.time * 0.21))) : p.tx;
+    const ly = free ? H * (0.5 + (this.reduce ? 0 : 0.18 * Math.sin(this.time * 0.29))) : p.ty;
+    if (Number.isNaN(L.x)) Object.assign(L, { x: lx, y: ly });
+    const k = free ? 1.6 : 5;
+    L.x += (lx - L.x) * ez(k);
+    L.y += (ly - L.y) * ez(k);
+    if (!this.reduce) {
+      L.speed += ((1 - L.power) * 90 - L.speed * 7) * dt;
+      L.power = cl(L.power + L.speed * dt, 0.35, 2.4);
+    }
+    const s = { W, H, time: this.time, x: L.x, y: L.y, power: L.power };
     g.setTransform(this.d, 0, 0, this.d, 0, 0);
     g.fillStyle = rgb(A.bg);
     g.fillRect(0, 0, W, H);

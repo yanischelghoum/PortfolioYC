@@ -51,7 +51,10 @@ export default function HomeSection() {
         </h1>
         <div data-in="" className="hero-intro">
           <p className="hero-lead">{hero.catchphrase}</p>
-          <p>{hero.school}</p>
+          <p className="hero-school">
+            <Image src="/icons/epitech.png" alt="" width={40} height={35} />
+            {hero.school}
+          </p>
           <p className="hero-note">{hero.internship}</p>
         </div>
         <div data-in="" className="ctas">
