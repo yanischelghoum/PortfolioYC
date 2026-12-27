@@ -1,8 +1,8 @@
-import { drawField, type Ripple } from './field';
+import { EyeChart, type FieldState, type Ripple } from './field';
 import { GRID } from './grid';
 import { back, cl, inOut, out, rgb, seg, type Box } from './math';
 import { drawCodeView, drawGraduatedRim, sheen } from './overlay';
-import { ACCENT, ACCENT_RGB, PAGES, SPEED, STRANDS, type PageKey } from './pages';
+import { ACCENT, ACCENT_RGB, PAGES, SPEED, type PageKey } from './pages';
 
 /** Eases a value toward its target at rate k (instant when motion is reduced). */
 export type Ease = (k: number) => number;
@@ -53,7 +53,7 @@ export type Transition = {
 };
 
 /**
- * Drives the background ribbon, the cursor lens and the page transition.
+ * Drives the background eye chart, the cursor lens and the page transition.
  * All animated values live here, outside React state; React only tells the
  * engine which page elements exist and when the route changed.
  *
@@ -86,6 +86,10 @@ export class LensEngine {
   private raf = 0;
   private last = 0;
   private rip: Ripple[] = [];
+  private charts = new Map<PageKey, EyeChart>();
+  /** The point the chart looks at: the pointer, or a slow drift without one. */
+  private look = { x: NaN, y: NaN };
+  private textAt = -1;
   private pages = new Map<PageKey, HTMLElement>();
   private portrait: HTMLElement | null = null;
   private navs: HTMLElement[] = [];
@@ -128,6 +132,7 @@ export class LensEngine {
       if (this.tr && this.reduce) this.finish();
       this.kick();
     });
+    on(root, 'scroll', () => this.kick(), { capture: true, passive: true });
     on<PointerEvent>(root, 'pointermove', (e) => this.move(e));
     on(root, 'pointerleave', () => {
       this.p.on = false;
@@ -506,7 +511,7 @@ export class LensEngine {
     }
     this.pointer(ez);
     this.tasks.forEach((t) => t.frame?.(ez, dt));
-    this.paint();
+    this.paint(ez, dt);
     this.lens();
     if (!still) this.raf = requestAnimationFrame((t) => this.frame(t));
   }
@@ -537,18 +542,57 @@ export class LensEngine {
     p.pres += ((p.on || code ? 1 : 0) - p.pres) * ez(5);
   }
 
-  private paint() {
+  private chart(key: PageKey) {
+    let c = this.charts.get(key);
+    if (!c) this.charts.set(key, (c = new EyeChart(PAGES[key])));
+    return c;
+  }
+
+  /** Boxes of every visible line of text, button and form field in the header and on a page. */
+  private textBoxes(key: PageKey): Box[] {
+    const boxes: Box[] = [];
+    const range = document.createRange();
+    for (const el of [this.root?.querySelector('header'), this.pages.get(key) ?? this.root?.querySelector('main')]) {
+      if (!el) continue;
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const parent = n.parentElement;
+        if (!parent || !n.nodeValue?.trim() || !parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+        // A folded project keeps its size but shows nothing.
+        if (parent.closest('.pan:not([data-open])')) continue;
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) boxes.push({ x: r.left - this.ox, y: r.top - this.oy, w: r.width, h: r.height });
+      }
+      el.querySelectorAll('button:not(.row), .btn, .ticks, .socials a, input, textarea').forEach((f) => boxes.push(this.box(f)));
+    }
+    return boxes;
+  }
+
+  private paint(ez: Ease, dt: number) {
     const g = this.g;
     if (!g) return;
     const { W, H } = this;
     const T = this.tr;
     const A = PAGES[T ? T.from : this.cur];
     this.rip = this.rip.filter((r) => this.time - r.t < 3);
-    const s = { W, H, time: this.time, count: STRANDS, px: this.p.x, py: this.p.y, pres: this.p.pres, ripples: this.rip };
+    const p = this.p;
+    const follow = !this.reduce && (p.on || p.ph);
+    const lx = follow ? p.x : W * (0.5 + (this.reduce ? 0 : 0.36 * Math.sin(this.time * 0.23)));
+    const ly = follow ? p.y : H * (0.45 + (this.reduce ? 0 : 0.3 * Math.sin(this.time * 0.31)));
+    const L = this.look;
+    if (Number.isNaN(L.x)) Object.assign(L, { x: lx, y: ly });
+    L.x += (lx - L.x) * ez(8);
+    L.y += (ly - L.y) * ez(8);
+    // Text moves with scrolling, unfolding rows and transitions: look again a few times a second.
+    if (this.reduce || this.time - this.textAt > 0.15) {
+      this.textAt = this.time;
+      for (const key of T ? [T.from, T.to] : [this.cur]) this.chart(key).avoid(this.textBoxes(key));
+    }
+    const s: FieldState = { time: this.time, dt, still: this.reduce, fx: L.x, fy: L.y, pres: this.reduce ? 0 : p.pres, ripples: this.rip };
     g.setTransform(this.d, 0, 0, this.d, 0, 0);
     g.fillStyle = rgb(A.bg);
     g.fillRect(0, 0, W, H);
-    if (!T || T.ex < 0.98) drawField(g, A, s, 1, 0, 0);
+    if (!T || T.ex < 0.98) this.chart(T ? T.from : this.cur).draw(g, W, H, s, 1, 0, 0);
     if (T && T.r > 0) {
       const B = PAGES[T.to];
       g.save();
@@ -557,7 +601,7 @@ export class LensEngine {
       g.clip();
       g.fillStyle = rgb(B.bg);
       g.fillRect(0, 0, W, H);
-      drawField(g, B, s, 1 + 0.7 * (1 - T.ex), T.cx, T.cy);
+      this.chart(T.to).draw(g, W, H, s, 1 + 0.7 * (1 - T.ex), T.cx, T.cy);
       g.restore();
     }
   }
