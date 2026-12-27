@@ -32,7 +32,7 @@ export type Project = {
 
 export const portfolioData = {
   hero: {
-    catchphrase: 'An efficient and passionate developer.',
+    catchphrase: "I'm Yanis, optician turned full-stack developer.",
     school: 'Epitech student.',
     internship:
       "Looking for an internship from April to July 2027 to validate my second year of Bachelor's and grow my skills on real-world projects.",

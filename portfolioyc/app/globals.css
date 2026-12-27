@@ -310,8 +310,8 @@ textarea {
   position: relative;
   align-self: flex-start;
   margin: 0 0 0 -0.04em;
-  font-size: clamp(58px, min(10.8vw, 20vh), 210px);
-  line-height: 0.88;
+  font-size: clamp(56px, min(7.1vw, 15vh), 150px);
+  line-height: 0.94;
   font-weight: 800;
   letter-spacing: -0.035em;
   white-space: nowrap;
@@ -791,6 +791,9 @@ textarea {
     justify-content: flex-start;
     padding: 140px 20px calc(min(88vw, 52vh) + 10px);
     gap: 20px;
+  }
+  .home-title {
+    font-size: clamp(30px, 10.6vw, 76px);
   }
   .photo {
     width: min(88vw, 52vh);

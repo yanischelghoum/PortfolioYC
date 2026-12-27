@@ -17,7 +17,7 @@ export default function Header({ current }: { current: PageKey }) {
   return (
     <header className="top">
       <LensLink href="/" data-nav="" className="nb brand">
-        Yanis&apos;s Resume
+        Yanis Chelghoum
       </LensLink>
       <nav aria-label="Pages" className="links">
         {NAV.map((n) => (
